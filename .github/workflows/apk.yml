@@ -1,0 +1,27 @@
+name: APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v1 --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --output MachinaLauncher-final.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build
+        run: |
+          unzip -q MachinaLauncher-final.zip
+          cd ZalithLauncher-141400
+          chmod +x gradlew
+          mkdir -p out
+          ./gradlew jre_lwjgl3glfw:build --no-daemon
+          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64 --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MachinaLauncher-APK
+          path: ZalithLauncher-141400/ZalithLauncher/build/outputs/apk/debug/*.apk
